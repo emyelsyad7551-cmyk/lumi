@@ -445,14 +445,14 @@ function getMask(o,src){try{if(o.type==='image'){if(!o.maskC){const s=mask(src,o
 let boxes=[];
 const fadj=c=>{const tp=c.tp||0,hu=c.hu||0;return `brightness(${c.br/100}) contrast(${c.ct/100}) saturate(${(c.sa/100)*(tp>0?1+tp/300:1)})${tp>0?` sepia(${tp/260})`:''}${tp<0?` hue-rotate(${-tp*.2}deg)`:''}${hu?` hue-rotate(${hu}deg)`:''}`};
 const fstr=c=>`${(FILT[c.filter]||FILT.none)[1]} ${fadj(c)}`.trim();
-function srcOf(o){const e=EXP.get(o);if(e)return [e,e.width,e.height];const el=o.el;return o.type==='video'?[el,el.videoWidth,el.videoHeight]:[el,el.naturalWidth,el.naturalHeight]}
+function srcOf(o){const e=EXP.get(o);if(e)return e.img?[e.img,e.w,e.h]:[e,e.width,e.height];const el=o.el;return o.type==='video'?[el,el.videoWidth,el.videoHeight]:[el,el.naturalWidth,el.naturalHeight]}
 function dxf(g,src,cx,cy,dw,dh,rot,flip){g.save();g.translate(cx,cy);if(rot)g.rotate(rot*Math.PI/180);if(flip)g.scale(-1,1);g.drawImage(src,-dw/2,-dh/2,dw,dh);g.restore()}
 function cut(src,m,cx,cy,dw,dh,rot,flip,f){const W=cv.width,H=cv.height;if(tmp.width!==W||tmp.height!==H){tmp.width=W;tmp.height=H}
   TX.globalCompositeOperation='source-over';TX.globalAlpha=1;TX.clearRect(0,0,W,H);TX.filter=f||'none';dxf(TX,src,cx,cy,dw,dh,rot,flip);TX.filter='none';TX.globalCompositeOperation='destination-in';dxf(TX,m,cx,cy,dw,dh,rot,flip);TX.globalCompositeOperation='source-over';X.filter='none';X.drawImage(tmp,0,0)}
 const sm=document.createElement('canvas'),SX=sm.getContext('2d');
 function blurFill(src,sw,sh,rot,flip,f,dark){const W=cv.width,H=cv.height,k=1/14;sm.width=Math.max(8,Math.round(W*k));sm.height=Math.max(8,Math.round(H*k));
   const r90=rot%180!==0,cs=Math.max(sm.width/(r90?sh:sw),sm.height/(r90?sw:sh))*1.1;SX.filter=f||'none';dxf(SX,src,sm.width/2,sm.height/2,sw*cs,sh*cs,rot,flip);SX.filter='none';
-  X.filter='none';X.imageSmoothingEnabled=true;X.imageSmoothingQuality='high';X.drawImage(sm,0,0,W,H);if(dark){X.fillStyle=`rgba(0,0,0,${dark})`;X.fillRect(0,0,W,H)}}
+  X.filter='none';X.imageSmoothingEnabled=true;X.imageSmoothingQuality=exporting?'low':'high';X.drawImage(sm,0,0,W,H);if(dark){X.fillStyle=`rgba(0,0,0,${dark})`;X.fillRect(0,0,W,H)}}
 function wrapLines(t,max){const out=[];for(const para of t.split('\n')){const w=para.split(/\s+/);let l='';for(const x of w){const y=l?l+' '+x:x;if(X.measureText(y).width>max&&l){out.push(l);l=x}else l=y}out.push(l)}return out}
 const kc=document.createElement('canvas'),KX=kc.getContext('2d',{willReadFrequently:true});
 const fxc=document.createElement('canvas'),FXX=fxc.getContext('2d');let noiseC=null;
@@ -916,8 +916,8 @@ function openSheet(t,extra){extra=extra||{};
   if(t==='exp'){title='إعدادات التصدير';nosnap=true;const QS=[480,720,1080],FS=[24,25,30,50,60];if(!expBr)expBr=expQ>=1080?10:expQ>=720?6:3;
     const est=()=>`حجم الملف المتوقع: حوالي ${Math.max(1,Math.round((expBr*1e6+160e3)*total()/8/1048576))} ميجا · المدة ${fmt(total())}`;
     b=slider('q','الدقة',0,2,1,QS.indexOf(expQ),i=>QS[i]+'p',['480p','720p','1080p'])+slider('fps','معدل الإطارات',0,4,1,FS.indexOf(expFps),i=>FS[i],['24','25','30','50','60'])+slider('br','معدل البت (ميجابت/ثانية)',2,40,1,expBr,v=>v,['2','10','20','30','40'])
-      +`<p class="note" id="esz">${est()}</p><p class="note">التصدير بيتم على الموبايل نفسه، والفيديو مش بيترفع على أي مكان.</p><button class="btn pri" style="width:100%;min-height:52px;font-size:17px" data-a="go">تصدير</button>`;
-    P('q',i=>{expQ=QS[i];expBr=expQ>=1080?10:expQ>=720?6:3;sv('br',expBr);$('#esz').textContent=est();$('#reschip').innerHTML=expQ+'p '+ic('chev',16)},i=>QS[i]+'p');P('fps',i=>{expFps=FS[i]},i=>FS[i]);P('br',v=>{expBr=v;$('#esz').textContent=est()})}
+      +chk('orig','نفس دقة وإطارات الفيديو الأصلي (الأسرع بكتير)',expOrig)+(S.clips.some(c=>c.type==='video')&&!origSize()?'<p class="note" style="color:#ffb547">مقاس المشروع مختلف عن مقاس الفيديو، فالتصدير هياخد وقت أطول. لو خليتي «نسبة العرض» نفس مقاس الفيديو، هيتصدّر أسرع بكتير.</p>':'')+`<p class="note" id="esz">${est()}</p><p class="note">التصدير بيتم على الموبايل نفسه، والفيديو مش بيترفع على أي مكان.</p><button class="btn pri" style="width:100%;min-height:52px;font-size:17px" data-a="go">تصدير</button>`;
+    P('orig',v=>{expOrig=v});P('q',i=>{expQ=QS[i];expOrig=false;const c=$('#shb [data-x=orig]');if(c)c.checked=false;expBr=expQ>=1080?10:expQ>=720?6:3;sv('br',expBr);$('#esz').textContent=est();$('#reschip').innerHTML=expQ+'p '+ic('chev',16)},i=>QS[i]+'p');P('fps',i=>{expFps=FS[i]},i=>FS[i]);P('br',v=>{expBr=v;$('#esz').textContent=est()})}
   if(t==='tpl'){title='قوالب جاهزة';nosnap=true;b=`<div class="f"><label>عنوان الفيديو (اختياري)</label><input class="inp" data-s="tt" value="" placeholder="مثال: رحلتنا"></div>`+tiles('tk',Object.entries(TPLS).map(([k,v])=>({v:k,l:v.name,html:ic(TPI[k]||'grid'),st:`background:${TPG[k]}`})),tplK,'c3')+`<p class="note" id="tpd">${TPLS[tplK].d}</p><button class="btn pri" style="width:100%;min-height:50px" data-a="tplgo">اختاري الصور والفيديوهات</button>`;
     P('tt',v=>{tplT=v});P('tk',v=>{tplK=v;$('#tpd').textContent=TPLS[v].d})}
   if(t==='cap'){title='ترجمة تلقائية للكلام';nosnap=true;b=`<div class="f"><label>لغة الكلام</label>${chips('cl',{arabic:'عربي',english:'English'},capL)}</div><div class="f"><label>الدقة</label>${chips('cm',{tiny:'الأسرع (40 ميجا، دقة أقل)',base:'متوسطة (80 ميجا)',small:'الأدق (250 ميجا، أبطأ)'},capM)}</div><div class="f"><label>الشكل</label>${chips('cs',{box:'بخلفية',stroke:'بإطار'},capS)}</div><p class="note">بتسمع صوت الفيديوهات وتسجيلاتك (مش الموسيقى) وتكتبه على الفيديو. أول مرة بتنزّل الأداة على الموبايل، وبعدها بتشتغل من غير نت. الكلام نفسه مش بيترفع.</p><button class="btn pri" style="width:100%;min-height:50px" data-a="capgo">ابدئي الترجمة</button>`;
@@ -980,34 +980,58 @@ async function exportVideo(){
   catch(e){console.error(e);if(cancelX){endExport();return}toast('التصدير السريع مش مدعوم هنا، هصدّر بالطريقة العادية',4000)}
   if(cancelX){endExport();return}rtExport()}
 function endExport(){exporting=false;EXP.clear();$('#ov').classList.remove('on');try{wl&&wl.release()}catch(e){}fitCanvas();redraw()}
+const yieldUI=()=>new Promise(r=>{const ch=new MessageChannel();ch.port1.onmessage=()=>r();ch.port2.postMessage(0)});
+function plainAt(t,o,W,Hh){if(!o||o.c.type!=='video')return false;const c=o.c,lt=t-o.s;
+  if(S.overlays.some(v=>t>=v.s&&t<v.s+olen(v)))return false;if(S.texts.some(q=>t>=q.s&&t<q.e&&q.text.trim()))return false;
+  if(c.tr&&c.tr!=='none'&&lt<Math.min(c.td||.6,(o.e-o.s)/2))return false;
+  if((c.ain&&c.ain!=='none')||(c.aout&&c.aout!=='none')||(c.acmb&&c.acmb!=='none')||(c.kf&&c.kf.length))return false;
+  if((c.zm??100)!==100||c.px||c.py||c.rot||c.rr||(c.op??100)!==100||c.flip)return false;
+  if(c.filter!=='none'||c.br!==100||c.ct!==100||c.sa!==100||c.tp||c.hu||c.gr)return false;
+  if((c.fx&&c.fx!=='none')||(c.mask&&c.mask!=='none')||(c.bgr&&c.bgr!=='none'))return false;return true}
+let expOrig=true;
+function origSize(){const v=S.clips.find(c=>c.type==='video');if(!v||!v.el.videoWidth)return null;const sw=v.el.videoWidth,sh=v.el.videoHeight,[rw,rh]=RAT[S.ratio]||RAT.v;
+  if(Math.abs(sw/sh-rw/rh)>.02)return null;let w=sw,h=sh;const k=Math.min(1,1080/Math.min(w,h));w=Math.round(w*k/2)*2;h=Math.round(h*k/2)*2;return [w,h]}
 async function fastExport(){
   if(!window.VideoEncoder)throw new Error('nowc');const M=await loadMB();
-  setRes(expQ);const W=cv.width,Hh=cv.height,fps=expFps||30,tot=total(),N=Math.ceil(tot*fps);
+  const os=expOrig?origSize():null;if(os){cv.width=os[0];cv.height=os[1]}else setRes(expQ);
+  const W=cv.width,Hh=cv.height,tot=total();let fps=expFps||30;
+  if(expOrig){try{const v=S.clips.find(c=>c.type==='video');const inp=new M.Input({source:new M.BlobSource(v.file),formats:M.ALL_FORMATS});const vt=await inp.getPrimaryVideoTrack();const st=await vt.computePacketStats(120);if(st&&st.averagePacketRate>10)fps=Math.max(15,Math.min(60,Math.round(st.averagePacketRate)))}catch(e){}}
+  const N=Math.ceil(tot*fps);
   const vc=await M.getFirstEncodableVideoCodec(['avc','vp9','av1'],{width:W,height:Hh});if(!vc)throw new Error('novc');
   const acn=await M.getFirstEncodableAudioCodec(['aac','opus']);
   exporting='fast';prog(0,'بجهز الصوت…');
   const abuf=acn?await mixAudio(tot):null;if(cancelX)throw new Error('cancel');
   const out=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()});
-  const vs=new M.CanvasSource(cv,{codec:vc,bitrate:(expBr||(expQ>=1080?10:6))*1e6,keyFrameInterval:2});out.addVideoTrack(vs,{frameRate:fps});
+  const br=(expBr||(Math.min(W,Hh)>=1080?10:Math.min(W,Hh)>=720?6:3))*1e6;
+  const vs=new M.VideoSampleSource({codec:vc,bitrate:br,keyFrameInterval:2,latencyMode:'realtime'});out.addVideoTrack(vs,{frameRate:fps});
   let as=null;if(abuf){as=new M.AudioBufferSource({codec:acn,bitrate:160e3});out.addAudioTrack(as)}
   await out.start();
   const readers=new Map();
   async function rd(o,times){const inp=new M.Input({source:new M.BlobSource(o.file),formats:M.ALL_FORMATS});const vt=await inp.getPrimaryVideoTrack();if(!vt)return null;
-    const ft=await vt.getFirstTimestamp(),lim=Math.max(W,Hh),dw=vt.displayWidth,dh=vt.displayHeight,k=Math.min(1,lim/Math.max(dw,dh));
+    const ft=await vt.getFirstTimestamp();
+    if(!vt.rotation){const sink=new M.VideoSampleSink(vt);return {mode:'s',gen:sink.samplesAtTimestamps(times.map(x=>x+ft)),inp,cur:null}}
+    const lim=Math.max(W,Hh),dw=vt.displayWidth,dh=vt.displayHeight,k=Math.min(1,lim/Math.max(dw,dh));
     const sink=new M.CanvasSink(vt,{width:Math.round(dw*k/2)*2,height:Math.round(dh*k/2)*2,fit:'fill',poolSize:4});
-    return {gen:sink.canvasesAtTimestamps(times.map(x=>x+ft)),inp}}
+    return {mode:'c',gen:sink.canvasesAtTimestamps(times.map(x=>x+ft)),inp}}
+  const done1=r=>{if(r&&r.cur){try{r.cur.close()}catch(e){}r.cur=null}};
   const plan=new Map();
   for(let i=0;i<N;i++){const t=i/fps,o=at(t);if(o&&o.c.type==='video'){const c=o.c;if(!plan.has(c))plan.set(c,[]);plan.get(c).push(Math.min(c.out-.001,c.in+(t-o.s)*c.speed))}
     for(const v of S.overlays)if(v.type==='video'){const lt=t-v.s;if(lt>=0&&lt<olen(v)){if(!plan.has(v))plan.set(v,[]);plan.get(v).push(Math.min(v.out-.001,v.in+lt))}}}
+  let direct=0;const tS=performance.now();
   for(let i=0;i<N;i++){if(cancelX)throw new Error('cancel');const t=i/fps,o=at(t);
     const need=[];if(o&&o.c.type==='video')need.push(o.c);for(const v of S.overlays)if(v.type==='video'){const lt=t-v.s;if(lt>=0&&lt<olen(v))need.push(v)}
-    for(const x of need){let r=readers.get(x);if(r===undefined){r=await rd(x,plan.get(x));readers.set(x,r)}if(!r)continue;const n=await r.gen.next();if(!n.done&&n.value)EXP.set(x,n.value.canvas)}
-    for(const [x,r] of readers)if(r&&!need.includes(x)&&!r.closed){r.closed=true;try{await r.gen.return()}catch(e){}EXP.delete(x)}
-    render(t);await vs.add(t,1/fps);
-    if(i%6===0){prog(i/N,`${fmt(t)} من ${fmt(tot)} · تصدير سريع`);await sleep(0)}}
-  for(const [x,r] of readers)if(r&&!r.closed){try{await r.gen.return()}catch(e){}}
+    for(const x of need){let r=readers.get(x);if(r===undefined){r=await rd(x,plan.get(x));readers.set(x,r)}if(!r)continue;const n=await r.gen.next();
+      if(n.done||!n.value)continue;
+      if(r.mode==='s'){const sm=n.value;if(r.cur&&r.cur!==sm)done1(r);r.cur=sm;EXP.set(x,{img:sm.toCanvasImageSource(),w:sm.displayWidth,h:sm.displayHeight,sm})}else EXP.set(x,n.value.canvas)}
+    for(const [x,r] of readers)if(r&&!need.includes(x)&&!r.closed){r.closed=true;done1(r);try{await r.gen.return()}catch(e){}EXP.delete(x)}
+    const e=o?EXP.get(o.c):null;let smp;
+    if(e&&e.sm&&e.w===W&&e.h===Hh&&!e.sm.flip&&plainAt(t,o,W,Hh)){smp=new M.VideoSample(e.sm.toVideoFrame(),{timestamp:t,duration:1/fps});direct++}
+    else{render(t);smp=new M.VideoSample(cv,{timestamp:t,duration:1/fps})}
+    await vs.add(smp);smp.close();
+    if(i%15===0){const el=(performance.now()-tS)/1000,left=i?Math.round(el/i*(N-i)):0;prog(i/N,`${fmt(t)} من ${fmt(tot)} · باقي حوالي ${left>90?Math.round(left/60)+' دقيقة':left+' ثانية'}`);await yieldUI()}}
+  for(const [x,r] of readers)if(r&&!r.closed){done1(r);try{await r.gen.return()}catch(e){}}
   EXP.clear();if(as){prog(1,'بحط الصوت…');await as.add(abuf)}
-  await out.finalize();exporting=false;fitCanvas();render(T);
+  await out.finalize();exporting=false;fitCanvas();render(T);console.log('direct frames',direct,'of',N);
   return new Blob([out.target.buffer],{type:'video/mp4'})}
 let rec=null,chunks=[];
 function pickMime(){for(const m of['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return''}
