@@ -920,7 +920,7 @@ function openSheet(t,extra){extra=extra||{};
     P('q',i=>{expQ=QS[i];expBr=expQ>=1080?10:expQ>=720?6:3;sv('br',expBr);$('#esz').textContent=est();$('#reschip').innerHTML=expQ+'p '+ic('chev',16)},i=>QS[i]+'p');P('fps',i=>{expFps=FS[i]},i=>FS[i]);P('br',v=>{expBr=v;$('#esz').textContent=est()})}
   if(t==='tpl'){title='قوالب جاهزة';nosnap=true;b=`<div class="f"><label>عنوان الفيديو (اختياري)</label><input class="inp" data-s="tt" value="" placeholder="مثال: رحلتنا"></div>`+tiles('tk',Object.entries(TPLS).map(([k,v])=>({v:k,l:v.name,html:ic(TPI[k]||'grid'),st:`background:${TPG[k]}`})),tplK,'c3')+`<p class="note" id="tpd">${TPLS[tplK].d}</p><button class="btn pri" style="width:100%;min-height:50px" data-a="tplgo">اختاري الصور والفيديوهات</button>`;
     P('tt',v=>{tplT=v});P('tk',v=>{tplK=v;$('#tpd').textContent=TPLS[v].d})}
-  if(t==='cap'){title='ترجمة تلقائية للكلام';nosnap=true;b=`<div class="f"><label>لغة الكلام</label>${chips('cl',{arabic:'عربي',english:'English'},capL)}</div><div class="f"><label>الدقة</label>${chips('cm',{base:'سريعة (حوالي 80 ميجا)',small:'أدق (حوالي 250 ميجا)'},capM)}</div><div class="f"><label>الشكل</label>${chips('cs',{box:'بخلفية',stroke:'بإطار'},capS)}</div><p class="note">بتسمع صوت الفيديوهات وتسجيلاتك (مش الموسيقى) وتكتبه على الفيديو. أول مرة بتنزّل الأداة على الموبايل، وبعدها بتشتغل من غير نت. الكلام نفسه مش بيترفع.</p><button class="btn pri" style="width:100%;min-height:50px" data-a="capgo">ابدئي الترجمة</button>`;
+  if(t==='cap'){title='ترجمة تلقائية للكلام';nosnap=true;b=`<div class="f"><label>لغة الكلام</label>${chips('cl',{arabic:'عربي',english:'English'},capL)}</div><div class="f"><label>الدقة</label>${chips('cm',{tiny:'الأسرع (40 ميجا، دقة أقل)',base:'متوسطة (80 ميجا)',small:'الأدق (250 ميجا، أبطأ)'},capM)}</div><div class="f"><label>الشكل</label>${chips('cs',{box:'بخلفية',stroke:'بإطار'},capS)}</div><p class="note">بتسمع صوت الفيديوهات وتسجيلاتك (مش الموسيقى) وتكتبه على الفيديو. أول مرة بتنزّل الأداة على الموبايل، وبعدها بتشتغل من غير نت. الكلام نفسه مش بيترفع.</p><button class="btn pri" style="width:100%;min-height:50px" data-a="capgo">ابدئي الترجمة</button>`;
     P('cl',v=>{capL=v});P('cm',v=>{capM=v});P('cs',v=>{capS=v})}
   if(t==='ai'){title='توليد صور';nosnap=true;b=`<textarea data-s="ap" rows="3" placeholder="اكتبي وصف الصورة… مثال: ممرضة بتشرح لأطفال غسيل الإيدين">${esc(aiP)}</textarea><div class="f"><label>الستايل</label>${chips('as2',{d3:'كرتون 3D',real:'واقعي',water:'ألوان مائية',flat:'فلات',anime:'أنمي',none:'بدون'},aiS)}</div><div class="f"><label>العدد</label>${chips('an',{1:'1',2:'2',3:'3',4:'4'},aiN)}</div><details><summary class="note">مفتاح Pollinations للسرعة (اختياري)</summary><input class="inp" data-s="ak" value="${esc(aiK)}" placeholder="pk_..." dir="ltr" style="margin-top:6px;font:14px monospace"></details><p class="note">الصور بتتعمل على خدمة Pollinations (محتاجة نت) وبتنزل على المونتاج لوحدها بمقاس الفيديو.</p><button class="btn pri" style="width:100%;min-height:50px" data-a="aigo">ولّدي</button><div id="aires" class="emo" style="margin-top:10px"></div>`;
     P('ap',v=>{aiP=v});P('as2',v=>{aiS=v});P('an',v=>{aiN=+v});P('ak',v=>{aiK=v.trim();try{localStorage.setItem('mk-key',aiK)}catch(e){}})}
@@ -1048,14 +1048,20 @@ async function captions(){
   if(!S.clips.length){toast('ضيفي فيديو فيه كلام الأول');return}pause();cancelX=false;exporting='cap';ovProg('بجهز الترجمة التلقائية…');
   try{const tot=total();prog(.02,'بجهز الصوت…');const pcm=await speechPCM(tot);if(!pcm){toast('مافيش كلام: الفيديوهات مافيهاش صوت ومافيش تسجيل صوتي',5000);throw 0}
     prog(.05,'بنزّل أداة الترجمة (أول مرة بس)…');
-    const TJ=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js');TJ.env.allowLocalModels=false;
+    const TJ=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js');TJ.env.allowLocalModels=false;try{TJ.env.backends.onnx.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||4):1}catch(e){}
     const files={};const pc=p=>{if(p.status==='progress'&&p.total){files[p.file]=[p.loaded,p.total];let l=0,t=0;for(const k in files){l+=files[k][0];t+=files[k][1]}prog(.05+.45*l/t,`بنزّل أداة الترجمة (أول مرة بس)… ${Math.round(l/1048576)} من ${Math.round(t/1048576)} ميجا`)}};
-    const id='onnx-community/whisper-'+capM;let asr=null;
-    if(navigator.gpu){try{asr=await TJ.pipeline('automatic-speech-recognition',id,{device:'webgpu',dtype:{encoder_model:'fp32',decoder_model_merged:'q4'},progress_callback:pc})}catch(e){asr=null}}
+    const id='onnx-community/whisper-'+capM;let asr=(self._asr&&self._asr.id===id)?self._asr.p:null;
+    if(!asr&&navigator.gpu){try{asr=await TJ.pipeline('automatic-speech-recognition',id,{device:'webgpu',dtype:{encoder_model:'fp32',decoder_model_merged:'q4'},progress_callback:pc})}catch(e){asr=null}}
     if(!asr)asr=await TJ.pipeline('automatic-speech-recognition',id,{dtype:'q8',progress_callback:pc});
-    if(cancelX)throw 0;prog(.55,'بسمع الكلام وبكتبه… ممكن ياخد شوية');
-    const r=await asr(pcm,{language:capL,task:'transcribe',return_timestamps:true,chunk_length_s:30,stride_length_s:5});
-    const chunks=(r.chunks&&r.chunks.length)?r.chunks:[{text:r.text||'',timestamp:[0,tot]}];
+    self._asr={id,p:asr};if(cancelX)throw 0;prog(.55,'بسمع الكلام وبكتبه…');try{wl=await navigator.wakeLock.request('screen')}catch(e){}
+    const sr=16000,CH=30,chunks=[],segs=[];for(let st=0;st<tot;st+=CH)segs.push(st);const t0=performance.now();
+    for(let i=0;i<segs.length;i++){if(cancelX)throw 0;const st=segs[i],a=Math.floor(st*sr),b=Math.min(pcm.length,Math.floor((st+CH)*sr));if(b-a<sr*.3)continue;const piece=pcm.slice(a,b);
+      let e2=0,n2=0;for(let j=0;j<piece.length;j+=40){e2+=piece[j]*piece[j];n2++}
+      if(Math.sqrt(e2/Math.max(1,n2))>=.004){const r=await asr(piece,{language:capL,task:'transcribe',return_timestamps:true});
+        for(const c of (r.chunks&&r.chunks.length?r.chunks:[{text:r.text||'',timestamp:[0,(b-a)/sr]}])){const c0=c.timestamp[0]??0;chunks.push({text:c.text,timestamp:[st+c0,st+(c.timestamp[1]??Math.min(CH,c0+4))]})}}
+      const el=(performance.now()-t0)/1000,left=Math.round(el/(i+1)*(segs.length-i-1));
+      prog(.55+.45*(i+1)/segs.length,`بسمع الكلام وبكتبه… جزء ${i+1} من ${segs.length} · باقي حوالي ${left>90?Math.round(left/60)+' دقيقة':left+' ثانية'}`);await sleep(0)}
+    try{wl&&wl.release()}catch(e){}
     snap();S.texts=S.texts.filter(q=>!q.cap);let n=0;
     for(const ch of chunks){const s0=ch.timestamp[0]??0,e0=ch.timestamp[1]??Math.min(tot,s0+4),w=(ch.text||'').trim().split(/\s+/).filter(Boolean);if(!w.length)continue;const parts=Math.ceil(w.length/7);
       for(let i=0;i<parts;i++){const ps=s0+(e0-s0)*i/parts,pe=s0+(e0-s0)*(i+1)/parts;S.texts.push(reg({id:uid++,text:w.slice(i*7,(i+1)*7).join(' '),s:ps,e:Math.max(ps+.4,pe),font:'Cairo',size:5.5,color:'#ffffff',box:capS,x:50,y:84,anim:'none',cap:true,kf:[]}));n++}}
@@ -1119,13 +1125,13 @@ async function getMeta(){await dbp;if(!db)return[];return (await idb('state','re
 async function doSave(){await dbp;if(!db||exporting||!PID)return;if(!S.clips.length&&!S.audios.length&&!S.texts.length)return;
   const put=async(f,id)=>{if(id&&f&&!savedF.has(id)){savedF.add(id);await idb('files','readwrite',s=>s.put(f,id))}};
   for(const o of [...S.clips,...S.overlays,...S.audios]){await put(o.file,o.fid);await put(o.bgFile,o.bgFid);await put(o.ofile,o.ofid)}
-  await idb('state','readwrite',s=>s.put(ser(),PID));
+  await idb('state','readwrite',s=>s.put(ser(),PID));try{localStorage.setItem('lumi-T',String(T))}catch(e){}
   let th='';try{const k=document.createElement('canvas'),W=cv.width,Hh=cv.height,z=200/Math.max(W,Hh);k.width=Math.round(W*z);k.height=Math.round(Hh*z);k.getContext('2d').drawImage(cv,0,0,k.width,k.height);th=k.toDataURL('image/jpeg',.7)}catch(e){}
   const M=(await getMeta()).filter(p=>p.id!==PID);M.unshift({id:PID,name:S.name||'مشروع',up:Date.now(),dur:total(),thumb:th});await idb('state','readwrite',s=>s.put(M,'meta'))}
 function resetEditor(){pause();[...S.clips,...S.overlays,...S.audios].forEach(o=>{try{o.el&&o.el.pause&&o.el.pause()}catch(e){}});$('#media').innerHTML='';
   S={clips:[],overlays:[],texts:[],audios:[],ratio:'v',fit:'fit',bg:'blur',bgc:'#000000',name:''};hist.length=0;fut.length=0;sel=null;T=0;live.clear();decCache.clear();closeSheet()}
-function showEditor(){$('#home').classList.remove('on');$('#editor').classList.add('on');$('#reschip').innerHTML=expQ+'p '+ic('chev',16);requestAnimationFrame(()=>{fitCanvas();redraw()})}
-async function showHome(){closeSheet();pause();if(PID)await doSave();PID=null;ready=false;$('#editor').classList.remove('on');$('#home').classList.add('on');renderHome()}
+function showEditor(){try{localStorage.setItem('lumi-last',PID)}catch(e){}$('#home').classList.remove('on');$('#editor').classList.add('on');$('#reschip').innerHTML=expQ+'p '+ic('chev',16);requestAnimationFrame(()=>{fitCanvas();redraw()})}
+async function showHome(){closeSheet();pause();if(PID)await doSave();try{localStorage.removeItem('lumi-last')}catch(e){}PID=null;ready=false;$('#editor').classList.remove('on');$('#home').classList.add('on');renderHome()}
 async function newProject(){resetEditor();const n=(await getMeta()).length+1;S.name='مشروع '+n;PID='p'+Date.now().toString(36);savedF.clear();ready=true;showEditor()}
 function newProjectSync(){resetEditor();S.name='مشروع جديد';PID='p'+Date.now().toString(36);ready=true;showEditor();getMeta().then(M=>{if(S.name==='مشروع جديد')S.name='مشروع '+(M.length+1)})}
 async function revive(o){const b=await idb('files','readonly',s=>s.get(o.fid));if(!b)return false;savedF.add(o.fid);o.file=b;o.url=URL.createObjectURL(b);
@@ -1142,7 +1148,7 @@ async function openProject(id){const ov=$('#ov');ov.innerHTML='<h2 style="margin
   S={clips:await ok(d.clips),overlays:await ok(d.overlays),texts:d.texts||[],audios:await ok(d.audios),ratio:d.ratio||'v',fit:d.fit||'fit',bg:d.bg||'blur',bgc:d.bgc||'#000000',name:d.name||'مشروع'};
   S.texts.forEach(q=>{reg(q);uid=Math.max(uid,q.id+1)});
   if(S.clips.some(c=>c.bgr&&c.bgr!=='none'&&c.bgr!=='chroma')||S.overlays.some(v=>v.bgr==='cut'))loadSeg();
-  PID=id;ready=true;ov.classList.remove('on');showEditor()}
+  PID=id;ready=true;ov.classList.remove('on');try{if(localStorage.getItem('lumi-last')===id)T=+localStorage.getItem('lumi-T')||0}catch(e){}showEditor()}
 async function deleteProject(id){let M=(await getMeta()).filter(p=>p.id!==id);await idb('state','readwrite',s=>s.put(M,'meta'));await idb('state','readwrite',s=>s.delete(id));
   const keep=new Set();for(const p of M){try{const d=JSON.parse(await idb('state','readonly',s=>s.get(p.id)));[...(d.clips||[]),...(d.overlays||[]),...(d.audios||[])].forEach(o=>{[o.fid,o.bgFid,o.ofid].forEach(f=>f&&keep.add(f))})}catch(e){}}
   const keys=(await idb('files','readonly',s=>s.getAllKeys()))||[];for(const k of keys)if(!keep.has(k)){savedF.delete(k);await idb('files','readwrite',s=>s.delete(k))}
@@ -1185,10 +1191,10 @@ $('#addm').innerHTML=ic('plus');$('#addm').onclick=()=>{sel=null;act('add')};
 $('#kfb').onclick=()=>{const o=cur();if(!o||sel.k==='audio'){toast('اختاري مقطع أو نص أو طبقة الأول، وبعدين اضغطي ◇ عشان تحطي نقطة حركة',4000);return}const k=sel.k,lt=relT(o,k);snap();const e=(o.kf||[]).find(q=>Math.abs(q.t-lt)<.08);
   if(e){o.kf.splice(o.kf.indexOf(e),1);toast('اتشالت نقطة الحركة')}else{if(o.kf&&o.kf.length)Object.assign(o,kp(o,lt,KEYS(k)));setKf(o,k);toast(o.kf.length<2?'اتحطت أول نقطة ◆ حركي الخط الأبيض لوقت تاني وحركي أو كبّري العنصر على الشاشة':'اتحطت نقطة حركة ◆',4500)}redraw()};
 $('#zi').innerHTML=ic('zin');$('#zo').innerHTML=ic('zout');$('#undo').innerHTML=ic('undo');$('#redo').innerHTML=ic('redo');$('#play').innerHTML=ic('play');
-migrate().then(renderHome);
+migrate().then(async()=>{let last=null;try{last=localStorage.getItem('lumi-last')}catch(e){}if(last&&(await getMeta()).some(p=>p.id===last)){openProject(last);return}renderHome()});
 document.fonts.ready.then(()=>{if(S.clips.length)render(T)});
-addEventListener('visibilitychange',()=>{if(document.hidden&&PID)doSave()});
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('visibilitychange',()=>{if(document.hidden&&PID){pause();doSave()}});addEventListener('pagehide',()=>{if(PID)doSave()});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(()=>{if(!self.crossOriginIsolated&&!sessionStorage.getItem('coi')){sessionStorage.setItem('coi','1');navigator.serviceWorker.ready.then(()=>setTimeout(()=>location.reload(),300))}}).catch(()=>{});
 }
 </script>
 </body>
